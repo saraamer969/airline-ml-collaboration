@@ -1,0 +1,11 @@
+.git
+.github
+venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+train.csv
+.env
+airline-frontend/node_modules/
+airline-frontend/dist/
+airline-frontend/.angular/
