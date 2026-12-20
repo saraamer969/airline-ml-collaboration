@@ -1,0 +1,39 @@
+# Research engine CI (Python). Independent from backend-ci and frontend-ci.
+name: ml-service-ci
+
+on:
+  push:
+    branches: [main, develop, "feature/**"]
+    paths:
+      - "ml-service/**"
+      - "dataset/**"
+      - ".github/workflows/ml-service-ci.yml"
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - "ml-service/**"
+      - "dataset/**"
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: ml-service
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ml-service/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Novelty unit + API tests (pytest)
+        run: pytest -q --junitxml=test-results.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ml-service-tests-${{ github.run_number }}
+          path: ml-service/test-results.xml

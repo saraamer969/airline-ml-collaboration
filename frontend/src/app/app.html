@@ -1,0 +1,253 @@
+<div class="page">
+  <header class="hero">
+    <div class="brand">AIRLINE ANALYTICS</div>
+    <h1>Passenger Satisfaction Insights</h1>
+    <p>
+      Explainable, confidence-aware satisfaction prediction with a what-if service-improvement
+      simulator.
+    </p>
+    <div class="tags">
+      <span class="model-tag">Random Forest + SHAP</span>
+      <span class="model-tag">Angular → PHP API → Python ML</span>
+      <span class="model-tag status" data-testid="backend-status">{{ backendStatus() }}</span>
+    </div>
+  </header>
+
+  @if (!auth.loggedIn()) {
+    <main class="auth-wrap">
+      <form class="panel auth" (ngSubmit)="submitAuth()" data-testid="auth-form">
+        <div class="tabs">
+          <button type="button" [class.active]="authMode() === 'login'" (click)="authMode.set('login')">
+            Sign in
+          </button>
+          <button type="button" [class.active]="authMode() === 'register'" (click)="authMode.set('register')">
+            Create account
+          </button>
+        </div>
+        @if (authMode() === 'register') {
+          <label>Name <input name="name" [(ngModel)]="authForm.name" required /></label>
+        }
+        <label>Email <input name="email" type="email" [(ngModel)]="authForm.email" required /></label>
+        <label>
+          Password
+          <input name="password" type="password" minlength="8" [(ngModel)]="authForm.password" required />
+        </label>
+        <button type="submit" class="primary" [disabled]="authBusy()">
+          {{ authMode() === 'login' ? 'Sign in' : 'Create account' }}
+        </button>
+        @if (authError()) {
+          <p class="error">{{ authError() }}</p>
+        }
+      </form>
+    </main>
+  } @else {
+    <nav class="toolbar">
+      <span>Signed in as <strong>{{ auth.user()?.name }}</strong></span>
+      <div>
+        <button type="button" [class.active]="view() === 'analyze'" (click)="view.set('analyze')">Analyze</button>
+        <button type="button" [class.active]="view() === 'history'" (click)="openHistory()">History</button>
+        <button type="button" (click)="newAnalysis()">New</button>
+        <button type="button" (click)="logout()">Sign out</button>
+      </div>
+    </nav>
+
+    @if (view() === 'history') {
+      <main class="single">
+        <section class="panel">
+          <h2>Saved predictions</h2>
+          @if (history(); as h) {
+            <div class="stats">
+              <div><strong>{{ h.stats.total }}</strong><span>records</span></div>
+              <div><strong>{{ h.stats.satisfied }}</strong><span>predicted satisfied</span></div>
+              <div><strong>{{ h.stats.review_rate | percent: '1.0-0' }}</strong><span>flagged for review</span></div>
+            </div>
+            @if (h.items.length === 0) {
+              <p class="muted">No predictions yet. Run an analysis first.</p>
+            }
+            <table class="history">
+              <tbody>
+                @for (item of h.items; track item.id) {
+                  <tr>
+                    <td>#{{ item.id }}</td>
+                    <td>{{ item.label }}</td>
+                    <td [class.good]="item.satisfaction === 'Satisfied'">{{ item.satisfaction }}</td>
+                    <td>{{ item.probability_satisfied | percent: '1.0-1' }}</td>
+                    <td>@if (item.needs_review) {<span class="badge warn">review</span>}</td>
+                    <td class="actions">
+                      <button type="button" (click)="openRecord(item.id)">Open</button>
+                      <button type="button" (click)="deleteRecord(item.id)">Delete</button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <p class="muted">Loading...</p>
+          }
+        </section>
+      </main>
+    } @else {
+      <main class="layout">
+        <form class="panel" (ngSubmit)="analyze()" data-testid="passenger-form">
+          <h2>Passenger details</h2>
+          <label class="wide">Record label (optional)
+            <input name="label" [(ngModel)]="label" placeholder="e.g. Survey response 42" />
+          </label>
+
+          <h3>Passenger and flight</h3>
+          <div class="form-grid">
+            <label>Gender
+              <select name="gender" [(ngModel)]="passenger['Gender']">
+                <option>Female</option><option>Male</option>
+              </select>
+            </label>
+            <label>Customer type
+              <select name="customerType" [(ngModel)]="passenger['Customer Type']">
+                <option>Loyal Customer</option><option>disloyal Customer</option>
+              </select>
+            </label>
+            <label>Age <input name="age" type="number" min="1" max="120" [(ngModel)]="passenger['Age']" required /></label>
+            <label>Type of travel
+              <select name="travelType" [(ngModel)]="passenger['Type of Travel']">
+                <option>Business travel</option><option>Personal Travel</option>
+              </select>
+            </label>
+            <label>Class
+              <select name="travelClass" [(ngModel)]="passenger['Class']">
+                <option>Business</option><option>Eco</option><option>Eco Plus</option>
+              </select>
+            </label>
+            <label>Flight distance
+              <input name="distance" type="number" min="0" [(ngModel)]="passenger['Flight Distance']" required />
+            </label>
+            <label>Departure delay (min)
+              <input name="depDelay" type="number" min="0" [(ngModel)]="passenger['Departure Delay in Minutes']" required />
+            </label>
+            <label>Arrival delay (min)
+              <input name="arrDelay" type="number" min="0" [(ngModel)]="passenger['Arrival Delay in Minutes']" required />
+            </label>
+          </div>
+
+          <h3>Service ratings <small>(0 = not applicable, 1-5)</small></h3>
+          <div class="form-grid">
+            @for (r of ratings; track r) {
+              <label>{{ r }}
+                <input [name]="r" type="number" min="0" max="5" [(ngModel)]="passenger[r]" required />
+              </label>
+            }
+          </div>
+
+          <button type="submit" class="primary" [disabled]="busy()" data-testid="analyze-btn">
+            {{ busy() ? 'Analyzing...' : 'Predict and explain' }}
+          </button>
+          @if (error()) {
+            <p class="error">{{ error() }}</p>
+          }
+        </form>
+
+        <aside class="results">
+          @if (result(); as r) {
+            <!-- B. Prediction + confidence flag -->
+            <section class="panel" data-testid="prediction">
+              <p class="label">Record #{{ record()?.id }} · Predicted satisfaction</p>
+              <h2 class="prediction" [class.good]="r.prediction === 1" [class.bad]="r.prediction === 0">
+                {{ r.satisfaction }}
+              </h2>
+              <div class="prob">
+                <span>Satisfied</span><strong>{{ r.probabilities.satisfied | percent: '1.1-1' }}</strong>
+              </div>
+              <div class="track"><div class="fill good-fill" [style.width.%]="r.probabilities.satisfied * 100"></div></div>
+              <div class="confidence" [class.low]="r.confidence.needs_review" data-testid="confidence">
+                <strong>{{ r.confidence.needs_review ? 'Flagged for review' : 'Confident prediction' }}</strong>
+                <span>Confidence {{ r.confidence.score | percent: '1.1-1' }} (threshold {{ r.confidence.threshold | percent: '1.0-0' }}, chosen on validation data)</span>
+                <small>{{ r.confidence.note }}</small>
+              </div>
+            </section>
+
+            <!-- A. SHAP explanation -->
+            <section class="panel" data-testid="explanation">
+              <h3>Why? (SHAP explanation)</h3>
+              <p class="muted small">Contribution of each input to P(satisfied). Base rate {{ r.explanation.base_value | percent: '1.1-1' }}.</p>
+              <h4>Supporting this prediction</h4>
+              @for (c of r.explanation.supporting; track c.feature) {
+                <div class="shap-row">
+                  <span class="name">{{ c.feature }} <em>= {{ c.value }}</em></span>
+                  <div class="shap-track"><div class="shap-bar support" [style.width.%]="barWidth(c)"></div></div>
+                  <span class="num">{{ c.shap_value > 0 ? '+' : '' }}{{ c.shap_value * 100 | number: '1.1-1' }} pp</span>
+                </div>
+              }
+              <h4>Pushing the other way</h4>
+              @for (c of r.explanation.opposing; track c.feature) {
+                <div class="shap-row">
+                  <span class="name">{{ c.feature }} <em>= {{ c.value }}</em></span>
+                  <div class="shap-track"><div class="shap-bar oppose" [style.width.%]="barWidth(c)"></div></div>
+                  <span class="num">{{ c.shap_value > 0 ? '+' : '' }}{{ c.shap_value * 100 | number: '1.1-1' }} pp</span>
+                </div>
+              } @empty {
+                <p class="muted small">No inputs push against this prediction.</p>
+              }
+            </section>
+
+            <!-- C. Recommendations + what-if simulator -->
+            <section class="panel" data-testid="whatif">
+              <h3>Service improvement simulator</h3>
+              @if (r.recommendations.single_changes.length) {
+                <h4>Largest model-estimated gains (max +2 per rating)</h4>
+                <ol class="recs">
+                  @for (s of r.recommendations.single_changes; track s.feature) {
+                    <li>{{ s.feature }}: {{ s.from }} → {{ s.to }}
+                      <strong>+{{ (s.probability_change ?? 0) * 100 | number: '1.1-1' }} pp</strong></li>
+                  }
+                </ol>
+                @if (r.recommendations.plan; as plan) {
+                  <p class="plan">Best plan:
+                    @for (c of plan.changes; track c.feature; let last = $last) {
+                      {{ c.feature }} {{ c.from }}→{{ c.to }}{{ last ? '' : ', ' }}
+                    }
+                    → P(satisfied) {{ plan.simulated_probability | percent: '1.1-1' }}
+                    <button type="button" (click)="applyPlan()">Simulate plan</button>
+                  </p>
+                }
+              } @else {
+                <p class="muted small">No feasible rating increase raises the predicted probability.</p>
+              }
+
+              <h4>Try your own changes</h4>
+              <div class="sliders">
+                @for (rt of ratings; track rt) {
+                  <label>
+                    <span>{{ rt }} <strong>{{ whatIfRatings[rt] }}</strong></span>
+                    <input type="range" min="0" max="5" step="1" [name]="'wi-' + rt" [(ngModel)]="whatIfRatings[rt]" />
+                  </label>
+                }
+              </div>
+              <div class="row">
+                <button type="button" class="primary" (click)="runWhatIf()" [disabled]="whatIfBusy()" data-testid="whatif-btn">Run what-if</button>
+                <button type="button" (click)="resetWhatIf()">Reset</button>
+              </div>
+              @if (whatIfError()) {
+                <p class="error">{{ whatIfError() }}</p>
+              }
+              @if (whatIf(); as w) {
+                <div class="compare" data-testid="whatif-result">
+                  <div><span>Before</span><strong>{{ w.original.probability_satisfied | percent: '1.1-1' }}</strong><small>{{ w.original.satisfaction }}</small></div>
+                  <div><span>After</span><strong>{{ w.simulated.probability_satisfied | percent: '1.1-1' }}</strong><small>{{ w.simulated.satisfaction }}</small></div>
+                  <div><span>Change</span><strong [class.good]="w.probability_change > 0" [class.bad]="w.probability_change < 0">{{ w.probability_change > 0 ? '+' : '' }}{{ w.probability_change * 100 | number: '1.1-1' }} pp</strong></div>
+                </div>
+              }
+              <p class="disclaimer">{{ r.recommendations.disclaimer }}</p>
+            </section>
+          } @else {
+            <section class="panel empty">
+              <h3>Results</h3>
+              <p class="muted">Fill in the form and select <strong>Predict and explain</strong>. You will see the
+                prediction, a confidence flag, a SHAP explanation and service-improvement simulations.</p>
+            </section>
+          }
+        </aside>
+      </main>
+    }
+  }
+
+  <footer>Airline Passenger Satisfaction · Explainable & confidence-aware ML · Academic project</footer>
+</div>

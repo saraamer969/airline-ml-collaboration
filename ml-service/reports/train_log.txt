@@ -1,0 +1,10 @@
+rows=103904 train=66498 val=16625 test=20781
+baseline test: {'accuracy': 0.962, 'precision': 0.9658, 'recall': 0.9459, 'f1': 0.9557, 'roc_auc': 0.994}
+proposed test: {'accuracy': 0.9611, 'precision': 0.9663, 'recall': 0.9431, 'f1': 0.9546, 'roc_auc': 0.9936}
+threshold: {'threshold': 0.78, 'coverage': 0.8889022556390977, 'unflagged_error': 0.008999864663689294, 'target_error': 0.01}
+test selective: {'threshold': 0.78, 'coverage': 0.8875896251383475, 'flagged_rate': 0.11241037486165247, 'overall_error': 0.03888167075694149, 'unflagged_error': 0.009216589861751112, 'flagged_error': 0.2731164383561644, 'errors_caught_by_flag': 0.7896039603960396}
+shap: {'n_explained': 300, 'seconds_per_explanation': 0.8913785023333185, 'spearman_rho_shap_vs_impurity': 0.8972332015810277, 'spearman_p_value': 1.542272293965498e-08, 'top10_overlap': 9, 'max_additivity_error': 8.019279684745584e-13}
+what-if: {'n_passengers_predicted_dissatisfied': 500, 'max_step': 2, 'mean_best_single_change_delta': 0.42405999999999994, 'median_best_single_change_delta': 0.495, 'mean_best_two_change_plan_delta': 0.5398099999999999, 'share_flipped_by_best_single_change': 0.58, 'share_flipped_by_best_two_change_plan': 0.626}
+model saved to D:\airline_model\ml-service\models\airline_rf_model.joblib
+report saved to D:\airline_model\ml-service\reports\novelty_metrics.json
+EXIT=0

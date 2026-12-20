@@ -1,0 +1,12 @@
+vendor/
+.phpunit.cache/
+build/
+data/
+*.sqlite
+.env
+.env.*
+!.env.example
+.git
+.idea
+.vscode
+tests/

@@ -1,0 +1,8 @@
+# Portable Ansible control node (useful on Windows/macOS hosts).
+# Uses the host Docker daemon through the mounted socket.
+FROM docker:27-cli
+RUN apk add --no-cache ansible-core bash \
+ && ansible-galaxy collection install community.docker community.general
+WORKDIR /ansible
+ENTRYPOINT ["ansible-playbook"]
+CMD ["install_monitoring.yml"]

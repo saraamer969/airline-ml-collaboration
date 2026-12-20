@@ -1,0 +1,61 @@
+# Pipeline 2 - Independent Angular frontend CI.
+# Triggered ONLY by frontend changes, isolated from backend-ci.
+name: frontend-ci
+
+on:
+  push:
+    branches: [main, develop, "feature/**"]
+    paths:
+      - "frontend/**"
+      - ".github/workflows/frontend-ci.yml"
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - "frontend/**"
+      - ".github/workflows/frontend-ci.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: frontend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: frontend
+
+jobs:
+  build-test:
+    name: Node 22 - ESLint, type-check, unit tests, build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies (npm ci)
+        run: npm ci --no-audit --no-fund
+
+      - name: ESLint (angular-eslint + typescript-eslint)
+        run: npm run lint
+
+      - name: TypeScript type-check
+        run: npm run typecheck
+
+      - name: Unit tests (Vitest via Angular CLI)
+        run: npm run test:ci
+
+      - name: Production build
+        run: npm run build
+
+      - name: Archive production bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist-${{ github.run_number }}
+          path: frontend/dist/airline-frontend/browser
+          retention-days: 14

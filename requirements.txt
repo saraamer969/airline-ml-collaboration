@@ -1,8 +1,0 @@
-pandas
-numpy
-matplotlib
-scikit-learn
-Flask
-Flask-Cors
-joblib
-requests

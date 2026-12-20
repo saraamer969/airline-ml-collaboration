@@ -1,0 +1,97 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #f3f6fb;
+  color: #17243b;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  padding: 8px 14px;
+  border-radius: 9px;
+  border: 1px solid #c9d6e8;
+  background: #fff;
+  color: #1d3a63;
+}
+
+button.active {
+  background: #e4eefc;
+  border-color: #6f97cc;
+  font-weight: 700;
+}
+
+button.primary {
+  background: #1d4f8c;
+  border-color: #1d4f8c;
+  color: #fff;
+  font-weight: 700;
+  padding: 11px 18px;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #33476a;
+}
+
+input,
+select {
+  font: inherit;
+  padding: 9px 10px;
+  border: 1px solid #ccd8e8;
+  border-radius: 8px;
+  background: #fbfdff;
+}
+
+input[type='range'] {
+  padding: 0;
+}
+
+.muted {
+  color: #64748b;
+  line-height: 1.5;
+}
+
+.small {
+  font-size: 13px;
+}
+
+.error {
+  color: #b42318;
+  background: #fef3f2;
+  border: 1px solid #fecdca;
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+
+.good {
+  color: #067647;
+}
+
+.bad {
+  color: #b42318;
+}
+
+.badge {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 10px;
+}
+
+.badge.warn {
+  background: #fef0c7;
+  color: #93370d;
+}

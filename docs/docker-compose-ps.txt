@@ -1,0 +1,11 @@
+NAME                  IMAGE                       COMMAND                  SERVICE       CREATED          STATUS                    PORTS
+airline-backend-php   airline/backend-php:1.0.0   "docker-php-entrypoi…"   backend-php   4 minutes ago    Up 3 minutes (healthy)    0.0.0.0:8080->80/tcp, [::]:8080->80/tcp
+airline-frontend      airline/frontend:1.0.0      "/docker-entrypoint.…"   frontend      35 minutes ago   Up 31 minutes (healthy)   0.0.0.0:4200->80/tcp, [::]:4200->80/tcp
+airline-ml-service    airline/ml-service:1.0.0    "sh -c 'gunicorn --b…"   ml-service    4 minutes ago    Up 3 minutes (healthy)    5000/tcp
+REPOSITORY              TAG               SIZE
+airline/ml-service      1.0.0             709MB
+airline/ml-service      latest            709MB
+airline/backend-php     1.0.0             713MB
+airline/backend-php     latest            713MB
+airline/frontend        1.0.0             74MB
+airline/frontend        latest            74MB

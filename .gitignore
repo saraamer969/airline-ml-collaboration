@@ -1,19 +1,43 @@
-# Virtual environment
+# Python
 venv/
-
-# Python cache
+.venv/
 __pycache__/
 *.py[cod]
-
-# Jupyter temporary files
+.pytest_cache/
 .ipynb_checkpoints/
 
-# Dataset
-train.csv
+# Trained models are rebuilt reproducibly from dataset/ (see ml-service/Dockerfile)
+*.joblib
+ml-service/models/
 
-# Environment/secrets
+# PHP
+backend-php/vendor/
+backend-php/.phpunit.cache/
+backend-php/build/
+*.sqlite
+
+# Node / Angular
+node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/coverage/
+
+# Environment / secrets
 .env
+*.pem
+ansible/*.log
 
-# VS Code settings
+# LaTeX build files
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.bbl
+paper/*.blg
+paper/*.synctex.gz
+paper/*.fls
+paper/*.fdb_latexmk
+
+# Editors
 .vscode/
-airline_rf_model.joblib
+.idea/
+paper/.build/

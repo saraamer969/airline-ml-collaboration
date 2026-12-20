@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.angular/
+coverage/
+.vscode/
+.git
+.env
+.env.*
+Dockerfile
+*.md

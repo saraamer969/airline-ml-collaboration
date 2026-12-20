@@ -1,0 +1,14 @@
+# Root build context is only used by ml-service/Dockerfile.
+# Exclude everything, then allow what the ML image needs.
+*
+!dataset/train.csv
+!ml-service/
+ml-service/models/
+ml-service/reports/
+ml-service/tests/
+ml-service/experiments/
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+**/venv/
+**/.env

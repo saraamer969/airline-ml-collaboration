@@ -1,0 +1,147 @@
+{
+  "dataset": {
+    "rows": 103904,
+    "features": 23,
+    "positive_rate": 0.43333269171542965,
+    "split": {
+      "train": 66498,
+      "validation": 16625,
+      "test": 20781
+    }
+  },
+  "baseline_test": {
+    "accuracy": 0.9620326259564025,
+    "precision": 0.9657596371882086,
+    "recall": 0.9459189339255969,
+    "f1": 0.9557363253856942,
+    "roc_auc": 0.9940136056282137,
+    "confusion_matrix": {
+      "tn": 11474,
+      "fp": 302,
+      "fn": 487,
+      "tp": 8518
+    }
+  },
+  "proposed_test": {
+    "accuracy": 0.9611183292430585,
+    "precision": 0.9663215382864945,
+    "recall": 0.9431426985008329,
+    "f1": 0.9545914353152748,
+    "roc_auc": 0.9935683564988049,
+    "confusion_matrix": {
+      "tn": 11480,
+      "fp": 296,
+      "fn": 512,
+      "tp": 8493
+    }
+  },
+  "confidence": {
+    "rule": "flag for review when max class probability < threshold",
+    "selected_on_validation": {
+      "threshold": 0.78,
+      "coverage": 0.8889022556390977,
+      "unflagged_error": 0.008999864663689294,
+      "target_error": 0.01
+    },
+    "validation": {
+      "threshold": 0.78,
+      "coverage": 0.8889022556390977,
+      "flagged_rate": 0.11109774436090225,
+      "overall_error": 0.038496240601503806,
+      "unflagged_error": 0.008999864663689294,
+      "flagged_error": 0.27449918787222527,
+      "errors_caught_by_flag": 0.7921875
+    },
+    "test": {
+      "threshold": 0.78,
+      "coverage": 0.8875896251383475,
+      "flagged_rate": 0.11241037486165247,
+      "overall_error": 0.03888167075694149,
+      "unflagged_error": 0.009216589861751112,
+      "flagged_error": 0.2731164383561644,
+      "errors_caught_by_flag": 0.7896039603960396
+    }
+  },
+  "shap": {
+    "n_explained": 300,
+    "seconds_per_explanation": 0.8913785023333185,
+    "spearman_rho_shap_vs_impurity": 0.8972332015810277,
+    "spearman_p_value": 1.542272293965498e-08,
+    "top10_overlap": 9,
+    "max_additivity_error": 8.019279684745584e-13,
+    "global_mean_abs_shap": {
+      "Type of Travel": 0.11490986705118518,
+      "Inflight wifi service": 0.0967314277465527,
+      "Online boarding": 0.09293638659140438,
+      "Class": 0.0592483015404589,
+      "Customer Type": 0.048138328821237614,
+      "Inflight entertainment": 0.036241395026175724,
+      "Leg room service": 0.031026335577821574,
+      "Seat comfort": 0.02962468673696293,
+      "On-board service": 0.026413715167071784,
+      "Ease of Online booking": 0.02499283293211362,
+      "Checkin service": 0.01846831283657088,
+      "Baggage handling": 0.018390061450992232,
+      "Cleanliness": 0.015789214080113433,
+      "Inflight service": 0.01569158037634008,
+      "Flight Distance": 0.013077609407397583,
+      "Arrival Delay in Minutes": 0.010186328828060639,
+      "Age": 0.009032408700240717,
+      "Food and drink": 0.007729444487336443,
+      "Gate location": 0.006857389378795686,
+      "Departure/Arrival time convenient": 0.005009208922930535,
+      "Departure Delay in Minutes": 0.003095297160492645,
+      "Gender": 0.0014567887008926563
+    },
+    "impurity_importance": {
+      "Online boarding": 0.16451814023031563,
+      "Inflight wifi service": 0.1441804488238736,
+      "Type of Travel": 0.10818065047567563,
+      "Class": 0.07902301247212082,
+      "Inflight entertainment": 0.05405508492822599,
+      "Seat comfort": 0.051095497510580644,
+      "Flight Distance": 0.041339880782593,
+      "Leg room service": 0.0385964284599112,
+      "Ease of Online booking": 0.03842471896990673,
+      "Customer Type": 0.038014503384071474,
+      "On-board service": 0.03602830367020779,
+      "Age": 0.0325639859305953,
+      "Baggage handling": 0.02576226894067253,
+      "Cleanliness": 0.025750273353732277,
+      "Checkin service": 0.024381041030175396,
+      "Inflight service": 0.02251694652103658,
+      "Departure/Arrival time convenient": 0.016513319140452377,
+      "Gate location": 0.016399394562032998,
+      "Food and drink": 0.013099614252055613,
+      "Arrival Delay in Minutes": 0.01290309370492599,
+      "Departure Delay in Minutes": 0.011713801023791945,
+      "Gender": 0.004939591833046416
+    }
+  },
+  "what_if": {
+    "n_passengers_predicted_dissatisfied": 500,
+    "max_step": 2,
+    "mean_delta_plus_one_by_feature": {
+      "Inflight wifi service": 0.15455000000000002,
+      "Departure/Arrival time convenient": 0.0024297752808988765,
+      "Ease of Online booking": 0.03314977973568282,
+      "Gate location": 0.0018284424379232513,
+      "Food and drink": 0.011670673076923075,
+      "Online boarding": 0.07582978723404254,
+      "Seat comfort": 0.030455607476635515,
+      "Inflight entertainment": 0.023646788990825684,
+      "On-board service": 0.02478409090909091,
+      "Leg room service": 0.016293103448275864,
+      "Baggage handling": 0.0390609756097561,
+      "Checkin service": 0.047557603686635946,
+      "Inflight service": 0.04059343434343434,
+      "Cleanliness": 0.023394495412844035
+    },
+    "mean_best_single_change_delta": 0.42405999999999994,
+    "median_best_single_change_delta": 0.495,
+    "mean_best_two_change_plan_delta": 0.5398099999999999,
+    "share_flipped_by_best_single_change": 0.58,
+    "share_flipped_by_best_two_change_plan": 0.626
+  },
+  "runtime_seconds": 435.04864069999894
+}

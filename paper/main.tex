@@ -1,0 +1,387 @@
+% Overleaf-ready manuscript, IEEE journal template (IEEEtran, journal mode).
+% Upload this folder (main.tex, references.bib, figures/) to Overleaf and compile with pdfLaTeX + BibTeX.
+\documentclass[journal]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
+\usepackage{cite}
+\usepackage[hidelinks]{hyperref}
+
+\lstset{basicstyle=\ttfamily\scriptsize,breaklines=true,frame=single,columns=fullflexible}
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\title{An Explainable and Confidence-Aware Airline Passenger Satisfaction Prediction System with Actionable Service-Improvement Recommendations}
+
+\author{\IEEEauthorblockN{TODO: Author Name}
+\thanks{TODO: Author is with the Department of Creative Technologies, BS Software Engineering (Batch Fall 2023). E-mail: TODO.}
+\thanks{Source code, dataset, CI/CD pipelines and deployment scripts: \url{https://github.com/saraamer969/airline-ml-collaboration}.}}
+
+\markboth{IEEE Access (submitted manuscript), 2026}{Explainable and Confidence-Aware Airline Satisfaction Prediction}
+
+\maketitle
+
+\begin{abstract}
+Airline satisfaction classifiers reach high accuracy but usually return only a label, which gives
+service managers no reason for the decision, no indication of reliability and no guidance on what
+could be improved. We extend a Random Forest baseline trained on 103,904 survey responses into an
+explainable decision-support system with three integrated components: (A) per-passenger SHAP
+explanations grouped back to the 22 raw survey inputs; (B) a confidence-aware review rule whose
+threshold is selected on a validation split, never on the test data; and (C) a constrained what-if
+simulator that ranks feasible service-rating improvements by their model-estimated effect. On a
+held-out test set of 20,781 passengers the model reaches 96.11\% accuracy and 0.9936 ROC-AUC,
+matching the baseline (96.20\%, 0.9940). The validation-selected threshold ($\tau=0.78$) keeps
+88.8\% of test predictions automated with an error of 0.92\% (versus 3.89\% overall) and routes
+79.0\% of all errors to human review. Global SHAP importance agrees with impurity importance
+(Spearman $\rho=0.897$). For passengers predicted dissatisfied, the best single feasible change
+raises the predicted satisfaction probability by 42.4 percentage points on average; these are
+model-based associations, not causal effects. The system is delivered as a reproducible
+multi-technology platform (Angular, PHP, Python) with decoupled and combined GitHub Actions
+pipelines, Docker Compose, AWS EC2 hosting and Ansible configuration management.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Airline passenger satisfaction, explainable AI, SHAP, selective classification, what-if analysis,
+random forest, DevOps, reproducible research, Docker, continuous integration.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{P}{assenger} satisfaction drives loyalty and revenue in the airline industry, and
+service-quality research has long modelled it from multi-item ratings of individual service
+dimensions \cite{parasuraman1988servqual}. Public survey data \cite{klein2020airline} has made
+satisfaction prediction a popular benchmark, and ensemble learners such as Random Forests
+\cite{breiman2001random} achieve accuracies around 96\%. Our semester baseline
+\cite{baseline_todo} follows this line of work.
+
+A prediction alone, however, is of limited operational value. A manager reviewing a dissatisfied
+passenger needs to know (i) which inputs drove the prediction, (ii) whether the model is confident
+enough to act on it without review, and (iii) which service changes might plausibly move the
+outcome. Each of these needs is addressed separately in the literature: additive feature
+attributions \cite{lundberg2017unified,lundberg2020local,ribeiro2016why}, reject options and
+selective classification \cite{chow1970optimum,geifman2017selective}, and counterfactual or
+what-if explanations \cite{wachter2018counterfactual}. This paper combines the three in one
+airline-satisfaction application and evaluates each part with a leakage-free protocol.
+
+\textbf{Contributions.}
+\begin{enumerate}
+  \item An explanation layer that returns exact TreeSHAP attributions for every prediction, grouped
+        from one-hot columns back to the original survey fields.
+  \item A confidence-aware review rule whose threshold is chosen on validation data to bound the
+        error of automated predictions, with coverage and residual error reported on unseen test data.
+  \item A constrained what-if simulator and recommender over the 14 service ratings, with explicit
+        feasibility constraints and an explicit non-causal disclaimer.
+  \item A reproducible, containerised multi-technology implementation (Angular UI, PHP REST API,
+        Python inference service) with independent and combined CI/CD pipelines, cloud deployment and
+        configuration management.
+\end{enumerate}
+
+\section{Related Work}
+\textit{Satisfaction prediction.} Tree ensembles are strong baselines on tabular survey data
+\cite{breiman2001random,pedregosa2011scikit}; the semester baseline \cite{baseline_todo} reports
+a Random Forest on the same dataset.
+
+\textit{Explainability.} SHAP unifies additive attribution methods with Shapley values
+\cite{lundberg2017unified}, and TreeSHAP computes them exactly and in polynomial time for tree
+ensembles \cite{lundberg2020local}. LIME \cite{ribeiro2016why} offers a model-agnostic alternative
+that relies on local sampling.
+
+\textit{Abstention.} Chow's reject option \cite{chow1970optimum} and selective classification
+\cite{geifman2017selective} trade coverage for lower error. Because predicted probabilities may be
+miscalibrated \cite{niculescu2005predicting,guo2017calibration}, we choose thresholds empirically
+on held-out validation data instead of treating probabilities as exact confidence.
+
+\textit{What-if explanations.} Counterfactual explanations \cite{wachter2018counterfactual} describe
+the smallest input change that alters a decision. We adopt a constrained, domain-specific version
+limited to actionable service ratings.
+
+\section{Dataset and Baseline}
+The dataset \cite{klein2020airline} contains 103,904 passengers and 22 predictors: gender, customer
+type, age, travel type, class, flight distance, departure and arrival delays, and 14 service ratings
+on a 0--5 scale, where 0 denotes ``not applicable''. The target is \textit{satisfied} (43.3\%)
+versus \textit{neutral or dissatisfied}. Identifier columns are dropped; 310 missing arrival delays
+are imputed with the median; the four categorical fields are one-hot encoded with the first level
+dropped, giving 23 model features.
+
+\textbf{Splits.} We reuse the baseline's stratified 20\% test split (random state 42) so results are
+directly comparable. The remaining 80\% is split again into 64\% training and 16\% validation data
+(Table~\ref{tab:split}). The deployed model is fitted on the training split only; the validation split
+is used solely to choose the review threshold; all reported numbers come from the test split.
+
+\begin{table}[t]
+\centering
+\caption{Data splits (stratified, random state 42)}
+\label{tab:split}
+\begin{tabular}{lrr}
+\toprule
+Split & Passengers & Satisfied \\
+\midrule
+Train & 66,498 & 43.3\% \\
+Validation & 16,625 & 43.3\% \\
+Test (held out) & 20,781 & 43.3\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Model.} A Random Forest with 200 trees and default scikit-learn settings
+\cite{pedregosa2011scikit}, identical to the baseline.
+
+\section{Proposed Method}
+\subsection{Component A: Individual Explanations}
+For an encoded passenger $x$ the TreeSHAP explainer returns values $\phi_j$ such that
+\begin{equation}
+  f(x) = \mathbb{E}[f(X)] + \sum_{j=1}^{23} \phi_j ,
+\end{equation}
+where $f(x)$ is the forest's predicted probability of satisfaction. Contributions of one-hot
+columns are summed back to their raw field (e.g., \texttt{Class\_Eco} and
+\texttt{Class\_Eco Plus} to \textit{Class}). Factors are then split into those
+\emph{supporting} the predicted class and those \emph{opposing} it.
+
+\subsection{Component B: Confidence-Aware Review Rule}
+Let $c(x)=\max(p, 1-p)$ with $p=f(x)$. A prediction is flagged for human review when $c(x)<\tau$.
+Given a target error $\varepsilon$ (here 1\%), we choose on the validation set
+\begin{equation}
+  \tau^{*} = \min\big\{\tau \in \{0.50, 0.51,\dots,1.00\} :
+  \mathrm{err}_{\mathrm{val}}(c \ge \tau) \le \varepsilon \big\},
+\end{equation}
+the smallest threshold, and therefore the highest coverage, whose unflagged error meets the target.
+The test set is not consulted. Probabilities are not assumed to be calibrated; the rule is purely
+empirical \cite{guo2017calibration}.
+
+\subsection{Component C: Constrained What-If Simulator}
+Only the 14 service ratings are adjustable. For a passenger $x$ and rating $j$ with current value
+$r_j\in\{1,\dots,4\}$, candidate values are $r_j+1,\dots,\min(5, r_j+s)$ with step limit $s=2$.
+Ratings of 0 (``not applicable'') are never changed. Each candidate is re-scored and the gain
+$\Delta_j = f(x') - f(x)$ is recorded. The recommender returns (i) the best value per rating ranked by
+$\Delta_j$ and (ii) the best plan of at most $k=2$ simultaneous changes, found by exhaustive search
+over the six highest-gain ratings. Users may also set any rating combination interactively.
+\emph{All outputs are labelled as model-based estimates; they are associations learned from
+observational data and do not establish causal effects.}
+
+\subsection{Preprocessing Consistency}
+During integration we found that the original inference code applied \texttt{get\_dummies} with
+\texttt{drop\_first=True} to a \emph{single} row, which drops the only category present, so every
+request was silently encoded as the reference category (Female, Loyal, Business travel, Business
+class). The new implementation sets one-hot columns explicitly from the training feature list, and
+a regression test guards the fix.
+
+\section{Experimental Results}
+\subsection{RQ1: Predictive Performance}
+Table~\ref{tab:perf} compares the baseline (fitted on all 80\% of non-test data) with the deployed
+model (fitted on 64\%, because 16\% is reserved for threshold selection). Holding out validation data
+costs less than 0.1 percentage points of accuracy.
+
+\begin{table}[t]
+\centering
+\caption{Held-out test performance ($n=20{,}781$)}
+\label{tab:perf}
+\begin{tabular}{lcc}
+\toprule
+Metric & Baseline RF & Proposed RF \\
+\midrule
+Accuracy & 0.9620 & 0.9611 \\
+Precision & 0.9658 & 0.9663 \\
+Recall & 0.9459 & 0.9431 \\
+F1-score & 0.9557 & 0.9546 \\
+ROC-AUC & 0.9940 & 0.9936 \\
+\midrule
+TN / FP & 11,474 / 302 & 11,480 / 296 \\
+FN / TP & 487 / 8,518 & 512 / 8,493 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{RQ2: Local versus Global Explanations}
+Over 300 random test passengers, SHAP values reconstruct the predicted probability with a maximum
+additivity error below $10^{-12}$, at about 0.9\,s per explanation on a commodity laptop. Mean
+absolute SHAP values aggregated over the 22 raw inputs rank \textit{Type of Travel}, \textit{Inflight
+wifi service}, \textit{Online boarding}, \textit{Class} and \textit{Customer Type} highest. The ranking
+agrees closely with the forest's impurity importance (Spearman $\rho = 0.897$, $p = 1.5\times10^{-8}$;
+nine of the top ten features shared; Fig.~\ref{fig:shap}). The main difference is that SHAP gives
+more weight to \textit{Type of Travel} and \textit{Customer Type}, while impurity importance favours
+the high-cardinality \textit{Flight Distance}, a known bias of impurity measures.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{shap_vs_impurity.png}
+\caption{Normalised global mean $|\mathrm{SHAP}|$ versus Random-Forest impurity importance.}
+\label{fig:shap}
+\end{figure}
+
+\subsection{RQ3: Confidence-Aware Review}
+With $\varepsilon = 1\%$, validation selects $\tau^{*} = 0.78$. Table~\ref{tab:sel} shows that the
+rule transfers to unseen test data: 88.8\% of predictions remain automated with 0.92\% error, a
+4.2-fold reduction from the 3.89\% overall error, while the 11.2\% flagged cases have a 27.3\% error
+rate and contain 79.0\% of all mistakes. Fig.~\ref{fig:cov} shows the full coverage--error curve.
+
+\begin{table}[t]
+\centering
+\caption{Review rule with $\tau^{*}=0.78$ selected on validation data}
+\label{tab:sel}
+\begin{tabular}{lcc}
+\toprule
+ & Validation & Test \\
+\midrule
+Coverage (not flagged) & 88.9\% & 88.8\% \\
+Error, unflagged & 0.90\% & 0.92\% \\
+Error, flagged & 27.4\% & 27.3\% \\
+Error, all predictions & 3.85\% & 3.89\% \\
+Share of errors flagged & 79.2\% & 79.0\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{confidence_coverage.png}
+\caption{Coverage versus error among unflagged predictions; red dot: test operating point of the
+validation-selected threshold.}
+\label{fig:cov}
+\end{figure}
+
+\subsection{RQ4: What-If Simulations}
+We sample 500 test passengers predicted dissatisfied. Raising a single rating by one point produces
+the largest mean gains in predicted satisfaction probability for \textit{Inflight wifi service}
+(+15.5\,pp), \textit{Online boarding} (+7.6\,pp) and \textit{Check-in service} (+4.8\,pp), and almost
+none for \textit{Gate location} and \textit{Departure/Arrival time convenience} (Fig.~\ref{fig:whatif}).
+With up to +2 points per rating, the best single change raises the predicted probability by 42.4\,pp
+on average (median 49.5\,pp) and moves 58.0\% of passengers across the 0.5 boundary; the best
+two-change plan reaches +54.0\,pp and 62.6\%. These figures describe the model's response surface.
+Because the data are observational, they suggest where to investigate, not guaranteed results.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{whatif_plus_one.png}
+\caption{Mean change in predicted $P(\text{satisfied})$ for a +1 rating change, over 500 test
+passengers predicted dissatisfied.}
+\label{fig:whatif}
+\end{figure}
+
+\section{System Architecture, DevOps Pipeline \& Reproducibility}
+\subsection{Multi-Technology Architecture}
+Fig.~\ref{fig:arch} shows the three-tier platform. An Angular~22 single-page application served by
+nginx provides registration and sign-in, the passenger form, the prediction card with the review flag,
+a SHAP bar chart, ranked recommendations, interactive what-if sliders and a history of saved records.
+nginx proxies \texttt{/api} to the mandatory PHP~8.3/Apache backend, which owns user accounts
+(\texttt{password\_hash}, hashed bearer tokens), input validation, the feature catalogue, prediction
+records in SQLite and CORS. For every research request PHP calls the internal Flask/gunicorn ML
+service over the Docker bridge network. The ML port is never published to the host.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=0.45cm and 0.5cm,
+  box/.style={draw, rounded corners, align=center, font=\scriptsize, minimum width=2.3cm, minimum height=0.9cm, fill=blue!5},
+  arr/.style={-Stealth, thick}]
+  \node[box, fill=gray!10] (u) {Browser};
+  \node[box, right=of u] (fe) {frontend\\Angular + nginx\\:80 (host 4200/80)};
+  \node[box, below=0.7cm of fe] (be) {backend-php\\PHP 8.3 + Apache\\:80 (host 8080)};
+  \node[box, left=of be] (db) {SQLite volume\\users, sessions,\\records};
+  \node[box, below=0.7cm of be] (ml) {ml-service\\Flask + gunicorn\\RF, SHAP, what-if :5000};
+  \node[box, left=of ml, fill=green!5] (ds) {dataset/train.csv\\(model trained\\at image build)};
+  \draw[arr] (u) -- (fe);
+  \draw[arr] (fe) -- node[right, font=\tiny]{/api proxy} (be);
+  \draw[arr] (be) -- (db);
+  \draw[arr] (be) -- node[right, font=\tiny]{REST/JSON} (ml);
+  \draw[arr, dashed] (ds) -- (ml);
+  \begin{scope}[on background layer]
+    \node[draw, dashed, rounded corners, inner sep=6pt, fit=(fe)(be)(ml), label={[font=\tiny]east:airline-net (bridge)}] {};
+  \end{scope}
+\end{tikzpicture}
+\caption{Deployed architecture. Only the UI and PHP API ports are published.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Containerisation}
+Each tier has its own multi-stage Dockerfile and \texttt{.dockerignore} (excluding \texttt{vendor/},
+\texttt{node\_modules/}, virtual environments, caches and \texttt{.env}). The ML image trains the
+Random Forest from the committed dataset in a build stage, so no model binary is stored in Git and
+every image is reproducible from source. A root \texttt{compose.yaml} defines the three services on a
+custom bridge network with health checks, health-gated start-up order, a named volume, semantic tags
+(\texttt{1.0.0}) plus \texttt{latest}, and all runtime settings (ports, CORS origins, service URLs,
+model path, timeouts) injected from \texttt{.env}. The whole platform starts with
+\texttt{docker compose up -d --build} \cite{merkel2014docker}.
+
+\subsection{Decoupled and Combined CI/CD}
+Following continuous-delivery practice \cite{humble2010continuous}, GitHub Actions runs:
+\begin{itemize}
+  \item \texttt{backend-ci.yml} (path filter \texttt{backend-php/**}): PHP setup, \texttt{composer
+        validate/install}, \texttt{php -l}, PHPStan level 6, 31 PHPUnit unit and integration tests,
+        packaged build artifact.
+  \item \texttt{frontend-ci.yml} (path filter \texttt{frontend/**}): Node~22, \texttt{npm ci},
+        ESLint (angular-eslint), TypeScript type-check, 9 Vitest unit tests, production build.
+  \item \texttt{ml-service-ci.yml}: 25 pytest tests covering encoding, threshold selection, SHAP
+        additivity, what-if constraints and the Flask API.
+  \item \texttt{integration-e2e.yml}: builds and starts all containers with Docker Compose and runs
+        36 curl/jq end-to-end assertions (UI and proxy, CORS preflight, registration/login, catalogue,
+        prediction with confidence and SHAP, what-if, recommendations, record listing/details/deletion,
+        logout). The \texttt{deploy} job \texttt{needs} this job, so any failed assertion blocks
+        deployment.
+\end{itemize}
+Disjoint path filters isolate failures: a PHP regression fails only \texttt{backend-ci}. Branches
+follow \texttt{main} $\leftarrow$ \texttt{develop} $\leftarrow$ \texttt{feature/*}.
+
+The end-to-end gate was useful in practice. It exposed a production-only defect that unit tests
+could not reveal: Apache does not pass the \texttt{Authorization} header to PHP by default, so every
+authenticated call failed inside the container. The fix (\texttt{CGIPassAuth} plus a header fallback)
+now has a regression test.
+
+\subsection{AWS EC2 Deployment}
+The stack runs on an Ubuntu 24.04 EC2 instance (t3.small: 2 vCPU, 2\,GiB, 20\,GiB gp3) reached with an
+SSH key pair. A bootstrap script installs Docker Engine, the Compose plugin and Ansible, writes
+\texttt{.env} with the instance's public IP as the allowed CORS origin, and starts the stack. The
+security group admits only SSH (22, administrator IP only), HTTP (80), HTTPS (443) and the PHP API
+(8080). \emph{TODO: report public IP, build time, container memory (\texttt{docker stats}) and
+response latency measured on the instance.}
+
+\subsection{Configuration Management with Ansible}
+An inventory targets the three running containers through the \texttt{community.docker.docker}
+connection plugin. The playbook \texttt{install\_monitoring.yml} bootstraps Python idempotently,
+installs \texttt{htop}, \texttt{curl}, \texttt{net-tools} and \texttt{procps} with \texttt{apt}
+(Debian images) or \texttt{apk} (Alpine image), verifies each tool and asserts with \texttt{netstat}
+that every container listens on its service port. Re-running it reports no changes.
+
+\subsection{Reproducing the Results}
+\begin{lstlisting}
+git clone https://github.com/saraamer969/airline-ml-collaboration
+cd airline-ml-collaboration/ml-service
+pip install -r requirements-dev.txt
+python -m airline_ml.train   # RQ1-RQ4 -> reports/
+cd .. && cp .env.example .env
+docker compose up -d --build
+tests/e2e/run_e2e.sh
+\end{lstlisting}
+All random seeds are fixed (42) and library versions are pinned.
+
+\section{Discussion and Limitations}
+The proposed system keeps baseline accuracy while adding three kinds of information the baseline
+lacks. Several limitations apply. First, the data are observational survey responses, so the what-if
+results show model associations and not causal effects; changing a service will not necessarily change
+a real passenger's satisfaction. Second, the probabilities are not calibrated and the threshold is valid
+only for this data distribution, so it should be re-selected if the passenger population changes.
+Third, SHAP explains the model rather than the world and inherits any bias in the data. Fourth, the
+dataset comes from a single source, so external validity across airlines and regions is untested.
+Finally, the novelty of combining the three components should be re-checked against the most recent
+literature before formal submission.
+
+\section{Conclusion}
+We turned a 96\%-accurate satisfaction classifier into an explainable, confidence-aware
+decision-support tool. Validation-selected review thresholds cut the error of automated
+predictions from 3.89\% to 0.92\% at 88.8\% coverage, SHAP explanations agree with global importance,
+and the constrained what-if simulator points to online boarding and in-flight Wi-Fi as the ratings
+the model responds to most. The complete system is reproducible from source through containerised
+multi-technology services, gated CI/CD, cloud deployment and automated configuration management.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

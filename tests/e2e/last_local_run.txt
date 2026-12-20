@@ -1,0 +1,47 @@
+== Waiting for services
+  backend-php is up
+  frontend is up
+== 1. Frontend & proxy
+  PASS Angular UI is served
+  PASS runtime env.js is served
+  PASS nginx proxies /api to PHP backend
+== 2. Health, CORS, catalog
+  PASS PHP API healthy
+  PASS PHP reaches ML service over Docker network
+  PASS CORS preflight allows the UI origin
+  PASS CORS allows Authorization header
+  PASS feature catalog lists 22 model inputs
+  PASS model info exposes validation-selected threshold
+== 3. Registration & login
+  PASS register returns 201 + token
+  PASS duplicate email rejected (409)
+  PASS wrong password rejected (401)
+  PASS login returns token
+  PASS session resolves to the user
+== 4. Research inference flow (prediction + confidence + SHAP + what-if)
+  PASS predictions require login (401)
+  PASS record submitted (201)
+  PASS high ratings -> Satisfied
+  PASS probabilities sum to 1
+  PASS confidence flag present
+  PASS SHAP explanation returned
+  PASS SHAP values are additive
+  PASS low ratings -> Neutral or dissatisfied
+  PASS service improvements recommended
+  PASS recommendations respect +2 limit
+  PASS what-if simulation returns before/after
+  PASS what-if carries non-causal disclaimer
+  PASS what-if rejects non-service features (422)
+  PASS recommendation endpoint honours max_step=1
+  PASS invalid rating rejected by PHP (422)
+== 5. Record listing, details, deletion
+  PASS listing shows both records
+  PASS stats count records
+  PASS record details stored
+  PASS record deleted (204)
+  PASS deleted record is gone (404)
+== 6. Logout
+  PASS logout (204)
+  PASS token revoked after logout (401)
+
+E2E result: 36 passed, 0 failed
